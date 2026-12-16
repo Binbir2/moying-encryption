@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070d19">
+  <meta name="description" content="MixCipher 秘方锁：口令决定配方、配方决定密文的本地文件加密工具。">
+  <title>MixCipher 秘方锁</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-b" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-c" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-noise" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="hero">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="14" width="18" height="12" rx="3"></rect>
+            <path d="M11 14V10.5a5 5 0 0 1 10 0V14"></path>
+            <path d="M16 18.5v3"></path>
+            <path d="M4.5 18.5h1.2M26.3 18.5h1.2"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>MixCipher <span>秘方锁</span></h1>
+          <p class="tagline">口令决定配方 · 配方决定密文</p>
+        </div>
+      </div>
+      <div class="privacy-pill"><span class="dot" aria-hidden="true"></span><span>全程本地运算</span></div>
+    </header>
+
+    <main>
+      <section class="card main-card" aria-label="MixCipher 文件加密工具">
+        <div class="segmented" role="tablist" aria-label="选择模式">
+          <span class="seg-thumb" id="seg-thumb" aria-hidden="true"></span>
+          <button type="button" id="tab-encrypt" class="seg active" role="tab" aria-selected="true" data-mode="encrypt">加密文件</button>
+          <button type="button" id="tab-decrypt" class="seg" role="tab" aria-selected="false" data-mode="decrypt">解密文件</button>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择文件">
+          <input type="file" id="file-input" hidden>
+          <div class="drop-empty" id="drop-empty">
+            <div class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"></path>
+                <path d="m7.5 8.5 4.5-4.5 4.5 4.5"></path>
+                <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+              </svg>
+            </div>
+            <div class="drop-title" id="drop-title">点击选择或拖入要加密的文件</div>
+            <div class="drop-sub" id="drop-sub">文件只在本机处理，不会上传 · 单个文件上限 128 MB</div>
+          </div>
+          <div class="file-chip hidden" id="file-chip">
+            <div class="file-type" id="file-type" aria-hidden="true">FILE</div>
+            <div class="file-meta">
+              <div class="file-name" id="file-name"></div>
+              <div class="file-size" id="file-size"></div>
+            </div>
+            <button type="button" id="clear-file" class="clear-btn" aria-label="移除已选文件">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="password">口令密码</label>
+            <span id="pw-strength" class="strength">未输入</span>
+          </div>
+          <div class="pw-wrap">
+            <input id="password" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="至少 8 位，建议 16 位以上">
+            <button type="button" id="toggle-pw" class="icon-btn" aria-label="显示密码" title="显示/隐藏密码">
+              <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
+              <svg id="eye-closed" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"></path><path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.7 3.4M6.1 7.6A15.8 15.8 0 0 0 2.5 12s3.5 6 9.5 6c1.5 0 2.8-.3 4-.9"></path></svg>
+            </button>
+          </div>
+          <div class="strength-bar" aria-hidden="true"><span id="strength-fill"></span></div>
+          <div class="pw-actions">
+            <button type="button" id="gen-pw" class="ghost-btn">生成强密码</button>
+            <button type="button" id="copy-pw" class="ghost-btn hidden">复制密码</button>
+            <span class="hint">忘记密码将无法恢复文件</span>
+          </div>
+        </div>
+
+        <div class="field" id="decoy-field">
+          <label class="switch-row">
+            <span class="switch-copy">
+              <strong>写入诱饵配方线索</strong>
+              <small>在文件头放置 3 条假配方，诱导误判（实验性）</small>
+            </span>
+            <input type="checkbox" id="decoy-toggle" checked>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <button type="button" id="action-btn" class="primary-btn" disabled>
+          <span id="action-label">开始加密</span>
+        </button>
+
+        <div id="progress" class="progress hidden" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="progress-text">正在处理…</span>
+        </div>
+        <div id="alert" class="alert hidden" role="alert"></div>
+
+        <section id="result" class="result hidden" aria-live="polite">
+          <div class="result-head">
+            <div class="ok-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>
+            </div>
+            <div class="result-titles">
+              <div id="result-title" class="result-title">加密完成</div>
+              <div id="result-sub" class="result-sub"></div>
+            </div>
+          </div>
+          <div class="recipe-box">
+            <div class="recipe-caption" id="recipe-caption">本次口令生成的真实配方</div>
+            <div id="recipe-chain" class="recipe-chain"></div>
+            <div class="recipe-note">文件名与内容已整体加密；文件头部或密文任一字节被改动都会校验失败。</div>
+          </div>
+          <button type="button" id="save-btn" class="primary-btn save-btn">保存文件</button>
+          <div id="save-note" class="save-note" role="status"></div>
+        </section>
+      </section>
+
+      <section class="info-grid" aria-label="工作原理">
+        <div class="info-card">
+          <span class="num">01</span>
+          <h3>口令即配方</h3>
+          <p>同一口令配合随机盐，经 PBKDF2 派生出 2~4 层变换顺序与每层独立密钥。</p>
+        </div>
+        <div class="info-card">
+          <span class="num">02</span>
+          <h3>绑定校验</h3>
+          <p>密文与文件头由 AES-256-GCM 整体认证，口令、配方、文件必须完全匹配。</p>
+        </div>
+        <div class="info-card">
+          <span class="num">03</span>
+          <h3>诱饵误导</h3>
+          <p>可选的假配方线索让随手分析者误判方向，但安全性仍由主加密承担。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>MixCipher v1 · 本地加密工具 · 请妥善保管密码和加密文件</footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="mixcipher.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

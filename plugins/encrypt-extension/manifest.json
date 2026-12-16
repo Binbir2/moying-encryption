@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "MixCipher 秘方锁 · 加密",
+  "short_name": "MixCipher 加密",
+  "version": "1.0.0",
+  "description": "为本地文件生成 MixCipher（.mxc）加密文件：口令决定配方，文件不上传。",
+  "action": {
+    "default_title": "MixCipher 加密",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 签名配置从环境变量或 mobile-app/android/keystore.properties 读取；
+// 两者都没有时，release 会输出未签名 APK（app-release-unsigned.apk）。
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+def releaseStoreFile = System.getenv('MIXCIPHER_KEYSTORE') ?: keystoreProps.getProperty('storeFile') ?: 'release.keystore'
+def releaseStorePassword = System.getenv('MIXCIPHER_STORE_PASSWORD') ?: keystoreProps.getProperty('storePassword') ?: ''
+def releaseKeyAlias = System.getenv('MIXCIPHER_KEY_ALIAS') ?: keystoreProps.getProperty('keyAlias') ?: ''
+def releaseKeyPassword = System.getenv('MIXCIPHER_KEY_PASSWORD') ?: keystoreProps.getProperty('keyPassword') ?: ''
+def hasReleaseSigning = file(releaseStoreFile).exists() && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
+android {
+    namespace 'com.mixcipher.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.mixcipher.app"
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (hasReleaseSigning) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// 本应用只使用 Android 系统框架 API，无需额外依赖库

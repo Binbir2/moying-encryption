@@ -1,0 +1,38 @@
+# 依赖与构建缓存
+node_modules/
+desktop-app/node_modules/
+desktop-app/release/
+mobile-app/android/.gradle/
+mobile-app/android/build/
+mobile-app/android/app/build/
+.gradle/
+
+# 打包产物
+dist/
+*.apk
+*.aab
+*.asar
+
+# 本地签名与机密（绝不提交）
+mobile-app/android/local.properties
+mobile-app/android/keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+.env
+.env.*
+
+# 测试与临时文件
+.scratch/
+playwright-report/
+test-results/
+*.log
+*.tmp
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

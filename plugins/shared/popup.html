@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MixCipher 插件</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body data-mode="__MODE__">
+  <div class="pop">
+    <header class="head">
+      <img class="head-icon" src="icons/icon-48.png" alt="">
+      <div class="head-copy">
+        <h1 id="title">MixCipher</h1>
+        <p id="tagline">本地文件加密</p>
+      </div>
+      <span class="local-badge">本地</span>
+    </header>
+
+    <main>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择文件">
+        <input type="file" id="file-input" hidden>
+        <div class="drop-empty" id="drop-empty">
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="m7.5 8.5 4.5-4.5 4.5 4.5"></path><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>
+          </div>
+          <div class="drop-title" id="drop-title">选择文件</div>
+          <div class="drop-sub" id="drop-sub">点击选择 · 单文件 ≤ 128 MB</div>
+        </div>
+        <div class="file-chip hidden" id="file-chip">
+          <span class="file-type" id="file-type" aria-hidden="true">FILE</span>
+          <div class="file-meta">
+            <div class="file-name" id="file-name"></div>
+            <div class="file-size" id="file-size"></div>
+          </div>
+          <button type="button" class="clear-btn" id="clear-file" aria-label="移除文件">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="password">口令密码</label>
+          <span class="strength" id="pw-strength">未输入</span>
+        </div>
+        <div class="pw-wrap">
+          <input id="password" type="password" autocomplete="new-password" spellcheck="false" placeholder="至少 8 位，建议 16 位以上">
+          <button type="button" class="icon-btn" id="toggle-pw" aria-label="显示密码">
+            <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
+            <svg id="eye-closed" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"></path><path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.7 3.4M6.1 7.6A15.8 15.8 0 0 0 2.5 12s3.5 6 9.5 6c1.5 0 2.8-.3 4-.9"></path></svg>
+          </button>
+        </div>
+        <div class="strength-bar" aria-hidden="true"><span id="strength-fill"></span></div>
+        <div class="pw-actions">
+          <button type="button" class="ghost-btn" id="gen-pw">生成强密码</button>
+          <span class="hint">忘记密码将无法恢复</span>
+        </div>
+      </div>
+
+      <label class="switch-row" id="decoy-row">
+        <span class="switch-copy">
+          <strong>写入诱饵配方线索</strong>
+          <small>在文件头放置 3 条假配方（实验性）</small>
+        </span>
+        <input type="checkbox" id="decoy-toggle" checked>
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+
+      <button type="button" class="primary-btn" id="action-btn" disabled>
+        <span id="action-label">开始</span>
+      </button>
+
+      <div class="progress hidden" id="progress" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="progress-text">处理中…</span>
+      </div>
+      <div class="alert hidden" id="alert" role="alert"></div>
+
+      <section class="result hidden" id="result" aria-live="polite">
+        <div class="result-head">
+          <div class="ok-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>
+          </div>
+          <div class="result-titles">
+            <div class="result-title" id="result-title">完成</div>
+            <div class="result-sub" id="result-sub"></div>
+          </div>
+        </div>
+        <div class="recipe-box">
+          <div class="recipe-caption" id="recipe-caption">真实配方</div>
+          <div class="recipe-chain" id="recipe-chain"></div>
+        </div>
+        <button type="button" class="primary-btn save-btn" id="save-btn">保存文件</button>
+        <div class="save-note" id="save-note" role="status"></div>
+      </section>
+    </main>
+
+    <footer>MixCipher 插件 v1.0.0 · 所有运算在本机完成</footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="mixcipher.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

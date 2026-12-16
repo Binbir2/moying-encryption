@@ -1,0 +1,19 @@
+{
+  "name": "mixcipher-desktop",
+  "productName": "MixCipher",
+  "version": "1.0.0",
+  "description": "MixCipher 秘方锁 · 本地文件加密桌面端",
+  "main": "main.js",
+  "author": "MixCipher",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack:linux": "electron-packager . MixCipher --platform=linux --arch=x64 --out=release --overwrite --asar --prune=true --ignore=\"^/(release|test|dist)$\"",
+    "pack:win": "electron-packager . MixCipher --platform=win32 --arch=x64 --out=release --overwrite --asar --prune=true --ignore=\"^/(release|test|dist)$\""
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.7.0"
+  }
+}
