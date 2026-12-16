@@ -16,6 +16,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,30 +49,34 @@ jobs:
         run: |
           cd release-assets
           sha256sum MixCipher-Android.apk MixCipher-Windows-x64.zip MixCipher-手机网页版.html MixCipher-加密插件-Chrome.zip MixCipher-解密插件-Chrome.zip MixCipher-完整源码.zip > SHA256SUMS.txt
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create draft release and upload assets
         run: |
           set +e
-          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release v1.0.0 already exists; skipping creation."
+          RELEASES=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.0.0") | "\(.id) \(.draft)"')
+          if echo "$RELEASES" | grep -q ' false$'; then
+            echo "Published release v1.0.0 already exists; skipping."
             exit 0
           fi
-          OUT=$(gh release create v1.0.0 release-assets/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "末影·Encryption v1.0.0 · MixCipher 秘方锁" \
-            --notes-file RELEASE_NOTES.md \
-            --latest 2>&1)
+          for id in $(echo "$RELEASES" | awk '{print $1}'); do
+            echo "Deleting draft release $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true
+          done
+          git push origin :refs/tags/v1.0.0 2>/dev/null || true
+          OUT=$(gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --draft --title "末影·Encryption v1.0.0 · MixCipher 秘方锁" --notes-file RELEASE_NOTES.md 2>&1)
           STATUS=$?
           if [ $STATUS -ne 0 ]; then
-            OUT="${OUT//'%'/'%25'}"
-            OUT="${OUT//$'\n'/'%0A'}"
-            OUT="${OUT//$'\r'/'%0D'}"
-            echo "::error title=gh release failed::$OUT"
-            ls -la release-assets
-            exit 1
+            OUT="${OUT//'%'/'%25'}"; OUT="${OUT//$'\n'/'%0A'}"; OUT="${OUT//$'\r'/'%0D'}"
+            echo "::error title=create draft release failed::$OUT"; exit 1
           fi
-          echo "$OUT"
+          for f in release-assets/*; do
+            ok=0
+            for attempt in 1 2 3; do
+              if gh release upload v1.0.0 "$f" --clobber --repo "$GITHUB_REPOSITORY"; then ok=1; break; fi
+              sleep 3
+            done
+            if [ $ok -ne 1 ]; then echo "::error title=asset upload failed::$f"; exit 1; fi
+          done
+          gh release edit v1.0.0 --repo "$GITHUB_REPOSITORY" --draft=false --latest
       - name: Sync release checksums back to repository
         if: success()
         run: |
@@ -82,5 +88,3 @@ jobs:
             git commit -m "docs: sync v1.0.0 release checksums" || echo "no changes"
             git push || true
           fi
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
