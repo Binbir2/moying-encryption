@@ -2,7 +2,7 @@
 /*
  * 还原无法直接以纯文本提交的二进制素材：
  *   - web/icons/icon-*.png
- *   - Android 启动图标 mipmap-*/ic_launcher.png
+ *   - Android 启动图标 mipmap-* 目录下的 ic_launcher.png
  *   - Gradle Wrapper gradle-wrapper.jar
  * 数据源：scripts/assets-base64.json（Base64）。已存在的文件默认不覆盖。
  */
