@@ -1,4 +1,4 @@
-name: Publish release assets
+name: Finalize release assets
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  finalize:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -25,58 +25,46 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Download small release artifacts
+      - name: Build extension packages from source
         run: |
+          node scripts/build.mjs
           mkdir -p release-assets
-          fetch() {
-            curl -fsSL --connect-timeout 20 --max-time 180 --retry 5 --retry-delay 2 --retry-all-errors "$1" -o "$2"
+          (cd plugins && zip -qr ../release-assets/MixCipher-Encrypt-Chrome.zip encrypt-extension)
+          (cd plugins && zip -qr ../release-assets/MixCipher-Decrypt-Chrome.zip decrypt-extension)
+      - name: Normalize release asset names
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, os
+          repo = os.environ['GITHUB_REPOSITORY']
+          d = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/releases/tags/v1.0.0']))
+          by = {a['name']: a for a in d['assets']}
+          renames = {
+              'MixCipher-.html': 'MixCipher-Web-Offline.html',
+              'MixCipher-.zip': 'MixCipher-Source-v1.0.0.zip',
+              'MixCipher-.-Chrome.zip': 'MixCipher-Decrypt-Chrome.zip',
           }
-          fetch "https://aka.doubaocdn.com/s/xDeqJ2vTkU" "release-assets/MixCipher-Android.apk"
-          fetch "https://aka.doubaocdn.com/s/ZBawAhQS5t" "release-assets/MixCipher-Web-Offline.html"
-          fetch "https://aka.doubaocdn.com/s/TwEUzMS82V" "release-assets/MixCipher-Encrypt-Chrome.zip"
-          fetch "https://aka.doubaocdn.com/s/ih4wQd6i6r" "release-assets/MixCipher-Decrypt-Chrome.zip"
-          fetch "https://aka.doubaocdn.com/s/VDAuqJx0N8" "release-assets/MixCipher-Source-v1.0.0.zip"
-      - name: Build Windows portable package
+          for old, new in renames.items():
+              if old in by and new not in by:
+                  subprocess.check_call(['gh', 'api', '-X', 'PATCH', f"repos/{repo}/releases/assets/{by[old]['id']}", '-f', f'name={new}'])
+                  print('renamed', old, '->', new)
+          for a in d['assets']:
+              print(a['id'], a['name'], a['size'])
+          PY
+      - name: Upload missing extension and refresh checksums
         run: |
-          cd desktop-app
-          npm ci --no-audit --no-fund
-          npm run pack:win
-          cd release/MixCipher-win32-x64
-          find locales -name '*.pak' ! -name 'zh-CN.pak' ! -name 'zh-TW.pak' ! -name 'en-US.pak' ! -name 'en-GB.pak' -delete
-          cd ../..
-          (cd release && zip -qr ../../release-assets/MixCipher-Windows-x64.zip MixCipher-win32-x64)
-      - name: Generate checksums
-        run: |
-          cd release-assets
+          rm -rf release-assets-dl && mkdir -p release-assets-dl
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --dir release-assets-dl --clobber
+          cp release-assets/MixCipher-Encrypt-Chrome.zip release-assets-dl/
+          gh release upload v1.0.0 release-assets-dl/MixCipher-Encrypt-Chrome.zip --clobber --repo "$GITHUB_REPOSITORY"
+          cd release-assets-dl
           sha256sum MixCipher-Android.apk MixCipher-Windows-x64.zip MixCipher-Web-Offline.html MixCipher-Encrypt-Chrome.zip MixCipher-Decrypt-Chrome.zip MixCipher-Source-v1.0.0.zip > SHA256SUMS.txt
-      - name: Recreate release and upload assets
-        run: |
-          set +e
-          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.0.0") | .id')
-          for id in $EXISTING; do
-            echo "Deleting existing release $id"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true
-          done
-          git push origin :refs/tags/v1.0.0 2>/dev/null || true
-          OUT=$(gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --draft --title "末影·Encryption v1.0.0 · MixCipher 秘方锁" --notes-file RELEASE_NOTES.md 2>&1)
-          STATUS=$?
-          if [ $STATUS -ne 0 ]; then
-            OUT="${OUT//'%'/'%25'}"; OUT="${OUT//$'\n'/'%0A'}"; OUT="${OUT//$'\r'/'%0D'}"
-            echo "::error title=create draft release failed::$OUT"; exit 1
-          fi
-          for f in release-assets/*; do
-            ok=0
-            for attempt in 1 2 3; do
-              if gh release upload v1.0.0 "$f" --clobber --repo "$GITHUB_REPOSITORY"; then ok=1; break; fi
-              sleep 3
-            done
-            if [ $ok -ne 1 ]; then echo "::error title=asset upload failed::$f"; exit 1; fi
-          done
-          gh release edit v1.0.0 --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          cat SHA256SUMS.txt
+          gh release upload v1.0.0 SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit v1.0.0 --repo "$GITHUB_REPOSITORY" --notes-file RELEASE_NOTES.md --latest
       - name: Sync release checksums back to repository
         if: success()
         run: |
-          cp release-assets/SHA256SUMS.txt RELEASE_SHA256SUMS.txt
+          cp release-assets-dl/SHA256SUMS.txt RELEASE_SHA256SUMS.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add RELEASE_SHA256SUMS.txt
