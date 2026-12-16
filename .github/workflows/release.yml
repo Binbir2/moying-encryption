@@ -24,15 +24,13 @@ jobs:
           fetch-depth: 0
       - name: Update release notes and sync checksum file
         run: |
-          python3 - <<'PY'
-          import json, subprocess, os
-          repo = os.environ['GITHUB_REPOSITORY']
-          body = open('RELEASE_NOTES.md', encoding='utf-8').read()
-          payload = {'body': body, 'prerelease': False, 'make_latest': 'true'}
-          with open('/tmp/release_patch.json', 'w', encoding='utf-8') as f:
-              json.dump(payload, f, ensure_ascii=False)
-          subprocess.check_call(['gh', 'api', '-X', 'PATCH', f'repos/{repo}/releases/tags/v1.0.0', '--input', '/tmp/release_patch.json'])
-          PY
+          set +e
+          OUT=$(gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/tags/v1.0.0" -f body="$(cat RELEASE_NOTES.md)" -f make_latest=true 2>&1)
+          STATUS=$?
+          if [ $STATUS -ne 0 ]; then
+            OUT="${OUT//'%'/'%25'}"; OUT="${OUT//$'\n'/'%0A'}"; OUT="${OUT//$'\r'/'%0D'}"
+            echo "::error title=patch release failed::$OUT"; exit 1
+          fi
           rm -rf /tmp/chk && mkdir -p /tmp/chk
           gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir /tmp/chk --clobber
           cp /tmp/chk/SHA256SUMS.txt RELEASE_SHA256SUMS.txt
