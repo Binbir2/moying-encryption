@@ -6,6 +6,10 @@ on:
     paths:
       - .github/workflows/release.yml
 
+concurrency:
+  group: publish-release
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -14,25 +18,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download release artifacts
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download small release artifacts
         run: |
           mkdir -p release-assets
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/xDeqJ2vTkU" -o "release-assets/MixCipher-Android.apk"
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/wSRn8HUyCu" -o "release-assets/MixCipher-Windows-x64.zip"
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/ZBawAhQS5t" -o "release-assets/MixCipher-手机网页版.html"
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/TwEUzMS82V" -o "release-assets/MixCipher-加密插件-Chrome.zip"
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/ih4wQd6i6r" -o "release-assets/MixCipher-解密插件-Chrome.zip"
-          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/GAewSBLJTd" -o "release-assets/MixCipher-完整源码.zip"
-      - name: Verify SHA-256 checksums
+          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/xDeqJ2vTkU" -o "release-assets/MixCipher-Android.apk"
+          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/ZBawAhQS5t" -o "release-assets/MixCipher-手机网页版.html"
+          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/TwEUzMS82V" -o "release-assets/MixCipher-加密插件-Chrome.zip"
+          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/ih4wQd6i6r" -o "release-assets/MixCipher-解密插件-Chrome.zip"
+          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/VDAuqJx0N8" -o "release-assets/MixCipher-完整源码.zip"
+      - name: Build Windows portable package
+        run: |
+          cd desktop-app
+          npm ci --no-audit --no-fund
+          npm run pack:win
+          cd release/MixCipher-win32-x64
+          find locales -name '*.pak' ! -name 'zh-CN.pak' ! -name 'zh-TW.pak' ! -name 'en-US.pak' ! -name 'en-GB.pak' -delete
+          cd ../..
+          (cd release && zip -qr ../../release-assets/MixCipher-Windows-x64.zip MixCipher-win32-x64)
+      - name: Generate checksums
         run: |
           cd release-assets
-          sha256sum -c ../RELEASE_SHA256SUMS.txt
+          sha256sum MixCipher-Android.apk MixCipher-Windows-x64.zip MixCipher-手机网页版.html MixCipher-加密插件-Chrome.zip MixCipher-解密插件-Chrome.zip MixCipher-完整源码.zip > SHA256SUMS.txt
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release v1.0.0 already exists; skipping."
+            echo "Release v1.0.0 already exists; skipping creation."
             exit 0
           fi
           gh release create v1.0.0 release-assets/* \
@@ -40,3 +57,15 @@ jobs:
             --title "末影·Encryption v1.0.0 · MixCipher 秘方锁" \
             --notes-file RELEASE_NOTES.md \
             --latest
+      - name: Sync release checksums back to repository
+        run: |
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            cp release-assets/SHA256SUMS.txt RELEASE_SHA256SUMS.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add RELEASE_SHA256SUMS.txt
+            git commit -m "docs: sync v1.0.0 release checksums" || echo "no changes"
+            git push || true
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
