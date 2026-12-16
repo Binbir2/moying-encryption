@@ -1,0 +1,42 @@
+name: Publish release assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release artifacts
+        run: |
+          mkdir -p release-assets
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/xDeqJ2vTkU" -o "release-assets/MixCipher-Android.apk"
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/wSRn8HUyCu" -o "release-assets/MixCipher-Windows-x64.zip"
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/ZBawAhQS5t" -o "release-assets/MixCipher-手机网页版.html"
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/TwEUzMS82V" -o "release-assets/MixCipher-加密插件-Chrome.zip"
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/ih4wQd6i6r" -o "release-assets/MixCipher-解密插件-Chrome.zip"
+          curl -fsSL --retry 3 "https://aka.doubaocdn.com/s/GAewSBLJTd" -o "release-assets/MixCipher-完整源码.zip"
+      - name: Verify SHA-256 checksums
+        run: |
+          cd release-assets
+          sha256sum -c ../RELEASE_SHA256SUMS.txt
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v1.0.0 already exists; skipping."
+            exit 0
+          fi
+          gh release create v1.0.0 release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "末影·Encryption v1.0.0 · MixCipher 秘方锁" \
+            --notes-file RELEASE_NOTES.md \
+            --latest
