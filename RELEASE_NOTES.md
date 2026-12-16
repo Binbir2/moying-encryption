@@ -15,14 +15,15 @@
 | --- | --- |
 | `MixCipher-Android.apk` | Android 10+（minSdk 29，自签名，应用名「秘方锁」） |
 | `MixCipher-Windows-x64.zip` | Windows x64 便携版，解压运行 `MixCipher.exe` |
-| `MixCipher-手机网页版.html` | 单文件离线网页版，浏览器双击打开即可 |
-| `MixCipher-加密插件-Chrome.zip` | Chrome / Edge MV3 加密扩展（开发者模式加载） |
-| `MixCipher-解密插件-Chrome.zip` | Chrome / Edge MV3 解密扩展（开发者模式加载） |
-| `MixCipher-完整源码.zip` | 完整源码（不含任何密钥、签名证书与本地配置） |
+| `MixCipher-Web-Offline.html` | 单文件离线网页版，浏览器双击打开即可 |
+| `MixCipher-Encrypt-Chrome.zip` | Chrome / Edge MV3 加密扩展（开发者模式加载） |
+| `MixCipher-Decrypt-Chrome.zip` | Chrome / Edge MV3 解密扩展（开发者模式加载） |
+| `MixCipher-Source-v1.0.0.zip` | 完整源码（不含任何密钥、签名证书与本地配置） |
+| `SHA256SUMS.txt` | 以上全部资产的 SHA-256 校验和 |
 
 ## 校验和（SHA-256）
 
-`RELEASE_SHA256SUMS.txt` 随仓库提供，下载后可运行 `sha256sum -c RELEASE_SHA256SUMS.txt` 校验。
+`SHA256SUMS.txt` 随 Release 资产附上，仓库根目录的 `RELEASE_SHA256SUMS.txt` 保持同步；下载后可运行 `sha256sum -c SHA256SUMS.txt` 校验。
 
 ## 使用提示
 
