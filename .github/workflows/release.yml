@@ -32,10 +32,10 @@ jobs:
             curl -fsSL --connect-timeout 20 --max-time 180 --retry 5 --retry-delay 2 --retry-all-errors "$1" -o "$2"
           }
           fetch "https://aka.doubaocdn.com/s/xDeqJ2vTkU" "release-assets/MixCipher-Android.apk"
-          fetch "https://aka.doubaocdn.com/s/ZBawAhQS5t" "release-assets/MixCipher-手机网页版.html"
-          fetch "https://aka.doubaocdn.com/s/TwEUzMS82V" "release-assets/MixCipher-加密插件-Chrome.zip"
-          fetch "https://aka.doubaocdn.com/s/ih4wQd6i6r" "release-assets/MixCipher-解密插件-Chrome.zip"
-          fetch "https://aka.doubaocdn.com/s/VDAuqJx0N8" "release-assets/MixCipher-完整源码.zip"
+          fetch "https://aka.doubaocdn.com/s/ZBawAhQS5t" "release-assets/MixCipher-Web-Offline.html"
+          fetch "https://aka.doubaocdn.com/s/TwEUzMS82V" "release-assets/MixCipher-Encrypt-Chrome.zip"
+          fetch "https://aka.doubaocdn.com/s/ih4wQd6i6r" "release-assets/MixCipher-Decrypt-Chrome.zip"
+          fetch "https://aka.doubaocdn.com/s/VDAuqJx0N8" "release-assets/MixCipher-Source-v1.0.0.zip"
       - name: Build Windows portable package
         run: |
           cd desktop-app
@@ -48,17 +48,13 @@ jobs:
       - name: Generate checksums
         run: |
           cd release-assets
-          sha256sum MixCipher-Android.apk MixCipher-Windows-x64.zip MixCipher-手机网页版.html MixCipher-加密插件-Chrome.zip MixCipher-解密插件-Chrome.zip MixCipher-完整源码.zip > SHA256SUMS.txt
-      - name: Create draft release and upload assets
+          sha256sum MixCipher-Android.apk MixCipher-Windows-x64.zip MixCipher-Web-Offline.html MixCipher-Encrypt-Chrome.zip MixCipher-Decrypt-Chrome.zip MixCipher-Source-v1.0.0.zip > SHA256SUMS.txt
+      - name: Recreate release and upload assets
         run: |
           set +e
-          RELEASES=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.0.0") | "\(.id) \(.draft)"')
-          if echo "$RELEASES" | grep -q ' false$'; then
-            echo "Published release v1.0.0 already exists; skipping."
-            exit 0
-          fi
-          for id in $(echo "$RELEASES" | awk '{print $1}'); do
-            echo "Deleting draft release $id"
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v1.0.0") | .id')
+          for id in $EXISTING; do
+            echo "Deleting existing release $id"
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" || true
           done
           git push origin :refs/tags/v1.0.0 2>/dev/null || true
@@ -80,11 +76,9 @@ jobs:
       - name: Sync release checksums back to repository
         if: success()
         run: |
-          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            cp release-assets/SHA256SUMS.txt RELEASE_SHA256SUMS.txt
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add RELEASE_SHA256SUMS.txt
-            git commit -m "docs: sync v1.0.0 release checksums" || echo "no changes"
-            git push || true
-          fi
+          cp release-assets/SHA256SUMS.txt RELEASE_SHA256SUMS.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add RELEASE_SHA256SUMS.txt
+          git commit -m "docs: sync v1.0.0 release checksums" || echo "no changes"
+          git push || true
