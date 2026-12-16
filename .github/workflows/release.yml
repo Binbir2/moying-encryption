@@ -48,16 +48,28 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set +e
           if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release v1.0.0 already exists; skipping creation."
             exit 0
           fi
-          gh release create v1.0.0 release-assets/* \
+          OUT=$(gh release create v1.0.0 release-assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "末影·Encryption v1.0.0 · MixCipher 秘方锁" \
             --notes-file RELEASE_NOTES.md \
-            --latest
+            --latest 2>&1)
+          STATUS=$?
+          if [ $STATUS -ne 0 ]; then
+            OUT="${OUT//'%'/'%25'}"
+            OUT="${OUT//$'\n'/'%0A'}"
+            OUT="${OUT//$'\r'/'%0D'}"
+            echo "::error title=gh release failed::$OUT"
+            ls -la release-assets
+            exit 1
+          fi
+          echo "$OUT"
       - name: Sync release checksums back to repository
+        if: success()
         run: |
           if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             cp release-assets/SHA256SUMS.txt RELEASE_SHA256SUMS.txt
