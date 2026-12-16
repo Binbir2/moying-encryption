@@ -25,7 +25,8 @@ jobs:
       - name: Update release notes and sync checksum file
         run: |
           set +e
-          OUT=$(gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/tags/v1.0.0" -f body="$(cat RELEASE_NOTES.md)" -f make_latest=true 2>&1)
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v1.0.0" --jq .id)
+          OUT=$(gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" -f body="$(cat RELEASE_NOTES.md)" -f make_latest=true 2>&1)
           STATUS=$?
           if [ $STATUS -ne 0 ]; then
             OUT="${OUT//'%'/'%25'}"; OUT="${OUT//$'\n'/'%0A'}"; OUT="${OUT//$'\r'/'%0D'}"
