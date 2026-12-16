@@ -26,11 +26,14 @@ jobs:
       - name: Download small release artifacts
         run: |
           mkdir -p release-assets
-          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/xDeqJ2vTkU" -o "release-assets/MixCipher-Android.apk"
-          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/ZBawAhQS5t" -o "release-assets/MixCipher-手机网页版.html"
-          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/TwEUzMS82V" -o "release-assets/MixCipher-加密插件-Chrome.zip"
-          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/ih4wQd6i6r" -o "release-assets/MixCipher-解密插件-Chrome.zip"
-          curl -fsSL --connect-timeout 15 --max-time 90 --retry 2 "https://aka.doubaocdn.com/s/VDAuqJx0N8" -o "release-assets/MixCipher-完整源码.zip"
+          fetch() {
+            curl -fsSL --connect-timeout 20 --max-time 180 --retry 5 --retry-delay 2 --retry-all-errors "$1" -o "$2"
+          }
+          fetch "https://aka.doubaocdn.com/s/xDeqJ2vTkU" "release-assets/MixCipher-Android.apk"
+          fetch "https://aka.doubaocdn.com/s/ZBawAhQS5t" "release-assets/MixCipher-手机网页版.html"
+          fetch "https://aka.doubaocdn.com/s/TwEUzMS82V" "release-assets/MixCipher-加密插件-Chrome.zip"
+          fetch "https://aka.doubaocdn.com/s/ih4wQd6i6r" "release-assets/MixCipher-解密插件-Chrome.zip"
+          fetch "https://aka.doubaocdn.com/s/VDAuqJx0N8" "release-assets/MixCipher-完整源码.zip"
       - name: Build Windows portable package
         run: |
           cd desktop-app
