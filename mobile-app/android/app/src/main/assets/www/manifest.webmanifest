@@ -1,14 +1,14 @@
 {
-  "name": "MixCipher 秘方锁",
-  "short_name": "秘方锁",
-  "description": "口令决定配方、配方决定密文的本地文件加密工具",
+  "name": "末影·Encryption",
+  "short_name": "末影·Encryption",
+  "description": "末影·Encryption：支持无密码即开即解与密码保护双模式的本地文件加密工具",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#070d19",
-  "theme_color": "#070d19",
+  "background_color": "#080316",
+  "theme_color": "#080316",
   "icons": [
     {
       "src": "icons/icon-192.png",

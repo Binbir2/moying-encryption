@@ -1,0 +1,13 @@
+{
+  "name": "moying-encryption-workspace",
+  "private": true,
+  "version": "2.0.0",
+  "description": "末影·Encryption（moying-encryption）v2 构建与测试工作区",
+  "scripts": {
+    "test": "node --test tests/moying-encryption.test.js",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "5.12.1"
+  }
+}

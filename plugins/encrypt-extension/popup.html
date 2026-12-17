@@ -1,20 +1,33 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="violet">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MixCipher 插件</title>
+  <title>末影·Encryption 插件</title>
+  <link rel="icon" href="icons/icon-48.png">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body data-mode="encrypt">
+  <div class="wash wash-violet" aria-hidden="true"></div>
+  <div class="wash wash-tianyi" aria-hidden="true"></div>
+
   <div class="pop">
     <header class="head">
-      <img class="head-icon" src="icons/icon-48.png" alt="">
-      <div class="head-copy">
-        <h1 id="title">MixCipher</h1>
-        <p id="tagline">本地文件加密</p>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+        </div>
+        <div class="brand-copy">
+          <h1>末影<span>·Encryption</span></h1>
+          <p id="tagline">双模式本地加密</p>
+        </div>
       </div>
-      <span class="local-badge">本地</span>
+      <div class="theme-switch" id="theme-switch" role="group" aria-label="主题颜色：末地紫深色或天依蓝浅色，可左右拖动选择" title="拖动滑块或点击选择主题">
+        <span class="theme-thumb" aria-hidden="true"></span>
+        <button type="button" class="theme-btn active" data-theme="violet" aria-label="末地紫主题（深色）" aria-pressed="true" title="末地紫"><span class="dot dot-violet"></span></button>
+        <button type="button" class="theme-btn" data-theme="tianyi" aria-label="天依蓝主题（浅色）" aria-pressed="false" title="天依蓝"><span class="dot dot-tianyi"></span></button>
+      </div>
     </header>
 
     <main>
@@ -39,36 +52,68 @@
         </div>
       </div>
 
-      <div class="field">
+      <section class="security-panel" id="security-panel">
         <div class="label-row">
-          <label for="password">口令密码</label>
-          <span class="strength" id="pw-strength">未输入</span>
+          <span class="panel-label">保护方式</span>
+          <span class="mode-badge" id="mode-badge">v2 · 即开即解</span>
         </div>
-        <div class="pw-wrap">
-          <input id="password" type="password" autocomplete="new-password" spellcheck="false" placeholder="至少 8 位，建议 16 位以上">
-          <button type="button" class="icon-btn" id="toggle-pw" aria-label="显示密码">
-            <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
-            <svg id="eye-closed" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"></path><path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.7 3.4M6.1 7.6A15.8 15.8 0 0 0 2.5 12s3.5 6 9.5 6c1.5 0 2.8-.3 4-.9"></path></svg>
-          </button>
+        <div class="seg" id="security-switch" role="radiogroup" aria-label="保护方式">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-btn active" id="sec-keyless" data-sec="keyless" role="radio" aria-checked="true">无密码<small>即开即解</small></button>
+          <button type="button" class="seg-btn" id="sec-password" data-sec="password" role="radio" aria-checked="false">密码保护<small>零知识加密</small></button>
         </div>
-        <div class="strength-bar" aria-hidden="true"><span id="strength-fill"></span></div>
-        <div class="pw-actions">
-          <button type="button" class="ghost-btn" id="gen-pw">生成强密码</button>
-          <span class="hint">忘记密码将无法恢复</span>
+        <div class="collapse" id="keyless-collapse">
+          <div class="collapse-inner">
+            <p class="note">每个文件独立生成 256 位随机主密钥，经 MX32 分片封装在密文中；解密无需密码。高敏感文件建议切到密码保护。</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="collapse is-collapsed" id="password-collapse">
+        <div class="collapse-inner">
+          <div class="pw-card">
+          <div class="label-row">
+            <label for="password">口令密码</label>
+            <span class="strength" id="pw-strength">未输入</span>
+          </div>
+          <div class="pw-wrap">
+            <input id="password" type="password" autocomplete="new-password" spellcheck="false" placeholder="至少 8 位，建议 16 位以上">
+            <button type="button" class="icon-btn" id="toggle-pw" aria-label="显示密码">
+              <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
+              <svg id="eye-closed" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"></path><path d="M10.6 6.2A10.8 10.8 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.7 3.4M6.1 7.6A15.8 15.8 0 0 0 2.5 12s3.5 6 9.5 6c1.5 0 2.8-.3 4-.9"></path></svg>
+            </button>
+          </div>
+          <div class="strength-bar" aria-hidden="true"><span id="strength-fill"></span></div>
+          <div class="pw-actions">
+            <button type="button" class="ghost-btn" id="gen-pw">生成强密码</button>
+            <span class="hint">忘记密码将无法恢复</span>
+          </div>
+          </div>
         </div>
       </div>
+
+      <section class="status-card hidden" id="security-status" aria-live="polite">
+        <span class="status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 5 6.5v5.2c0 4.3 2.9 7.6 7 8.8 4.1-1.2 7-4.5 7-8.8V6.5l-7-3Z"></path><path d="m9 12 2.1 2.1L15.2 10"></path></svg>
+        </span>
+        <div class="status-copy">
+          <strong id="security-status-title"></strong>
+          <small id="security-status-sub"></small>
+        </div>
+      </section>
 
       <label class="switch-row" id="decoy-row">
         <span class="switch-copy">
           <strong>写入诱饵配方线索</strong>
-          <small>在文件头放置 3 条假配方（实验性）</small>
+          <small>在文件头放置 3 条假配方，干扰随手分析</small>
         </span>
         <input type="checkbox" id="decoy-toggle" checked>
         <span class="switch" aria-hidden="true"></span>
       </label>
 
       <button type="button" class="primary-btn" id="action-btn" disabled>
-        <span id="action-label">开始</span>
+        <span id="action-label">开始加密</span>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"></path></svg>
       </button>
 
       <div class="progress hidden" id="progress" role="status">
@@ -86,6 +131,7 @@
             <div class="result-title" id="result-title">完成</div>
             <div class="result-sub" id="result-sub"></div>
           </div>
+          <span class="result-mode" id="result-mode">无密码</span>
         </div>
         <div class="recipe-box">
           <div class="recipe-caption" id="recipe-caption">真实配方</div>
@@ -96,12 +142,12 @@
       </section>
     </main>
 
-    <footer>MixCipher 插件 v1.0.0 · 所有运算在本机完成</footer>
+    <footer>末影·Encryption v2.0.0 · 所有运算在本机完成</footer>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="mixcipher.js"></script>
+  <script src="moying-encryption.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
-/* MixCipher PWA Service Worker：只缓存本应用静态资源，不接触用户文件 */
-const CACHE = 'mixcipher-v1';
+/* 末影·Encryption PWA Service Worker：只缓存本应用静态资源，不接触用户文件 */
+const CACHE = 'moying-encryption-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
-  './mixcipher.js',
+  './moying-encryption.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',

@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "MixCipher 秘方锁 · 加密",
-  "short_name": "MixCipher 加密",
-  "version": "1.0.0",
-  "description": "为本地文件生成 MixCipher（.mxc）加密文件：口令决定配方，文件不上传。",
+  "name": "末影·Encryption · 加密",
+  "short_name": "末影·Encryption",
+  "version": "2.0.0",
+  "description": "为本地文件生成末影·Encryption（.mxc）加密文件：支持无密码即开即解与密码保护，文件不上传。",
   "action": {
-    "default_title": "MixCipher 加密",
+    "default_title": "末影·Encryption 加密",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把各端已构建产物整理为 dist/ 下的交付压缩包，并生成 SHA256SUMS.txt。"""
+"""把各端已构建产物整理为 dist/ 下的「末影·Encryption / moying-encryption」交付压缩包，并生成 SHA256SUMS.txt。"""
 import hashlib
 import os
 import shutil
@@ -32,31 +32,33 @@ def zip_dir(src: Path, out: Path, top: str, skip=None) -> None:
 def main() -> None:
     # 1. Android APK
     apk = ROOT / "mobile-app/android/app/build/outputs/apk/release/app-release.apk"
-    shutil.copy2(apk, DIST / "MixCipher-Android.apk")
+    shutil.copy2(apk, DIST / "moying-encryption-Android.apk")
 
     # 2. 单文件网页版
-    shutil.copy2(ROOT / "mobile-app/MixCipher-网页版.html", DIST / "MixCipher-手机网页版.html")
+    shutil.copy2(ROOT / "mobile-app/moying-encryption-web.html", DIST / "moying-encryption-web.html")
 
     # 3. Windows 桌面版（精简语言包后压缩）
-    win_dir = ROOT / "desktop-app/release/MixCipher-win32-x64"
+    win_dir = ROOT / "desktop-app/release/moying-encryption-win32-x64"
     keep_locales = {"zh-CN.pak", "zh-TW.pak", "en-US.pak", "en-GB.pak"}
     locales = win_dir / "locales"
     if locales.is_dir():
         for pak in locales.glob("*.pak"):
             if pak.name not in keep_locales:
                 pak.unlink()
-    zip_dir(win_dir, DIST / "MixCipher-Windows-x64.zip", "MixCipher")
+    zip_dir(win_dir, DIST / "moying-encryption-Windows-x64.zip", "moying-encryption")
 
     # 4. 浏览器插件
-    zip_dir(ROOT / "plugins/encrypt-extension", DIST / "MixCipher-加密插件-Chrome.zip", "encrypt-extension")
-    zip_dir(ROOT / "plugins/decrypt-extension", DIST / "MixCipher-解密插件-Chrome.zip", "decrypt-extension")
+    zip_dir(ROOT / "plugins/encrypt-extension", DIST / "moying-encryption-encrypt-extension-Chrome.zip", "encrypt-extension")
+    zip_dir(ROOT / "plugins/decrypt-extension", DIST / "moying-encryption-decrypt-extension-Chrome.zip", "decrypt-extension")
 
     # 5. 完整源码
     def skip(p: Path) -> bool:
         parts = set(p.parts)
         if "node_modules" in parts or ".scratch" in parts or ".gradle" in parts:
             return True
-        if p.name == "local.properties":
+        if p.name in ("local.properties", "keystore.properties"):
+            return True
+        if p.suffix in (".jks", ".keystore", ".p12", ".pfx"):
             return True
         if p.suffix == ".zip" and p.parent == DIST:
             return True
@@ -70,13 +72,16 @@ def main() -> None:
             return True
         return False
 
-    src_zip = DIST / "MixCipher-完整源码.zip"
-    include_top = ["README.md", "core", "web", "tests", "scripts", "mobile-app", "desktop-app", "plugins"]
+    src_zip = DIST / "moying-encryption-source.zip"
+    include_top = [
+        "README.md", "SECURITY.md", "CHANGELOG.md", "package.json", "package-lock.json",
+        "core", "web", "tests", "scripts", "mobile-app", "desktop-app", "plugins",
+    ]
     with zipfile.ZipFile(src_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for top in include_top:
             p = ROOT / top
             if p.is_file():
-                add_file(zf, p, f"MixCipher/{top}")
+                add_file(zf, p, f"moying-encryption/{top}")
             elif p.is_dir():
                 for base, dirs, files in os.walk(p):
                     base_p = Path(base)
@@ -86,7 +91,7 @@ def main() -> None:
                         if skip(fp):
                             continue
                         rel = fp.relative_to(ROOT)
-                        add_file(zf, fp, f"MixCipher/{rel.as_posix()}")
+                        add_file(zf, fp, f"moying-encryption/{rel.as_posix()}")
 
     # 6. 校验和
     lines = []
@@ -95,6 +100,10 @@ def main() -> None:
             h = hashlib.sha256(item.read_bytes()).hexdigest()
             lines.append(f"{h}  {item.name}")
             print(f"{item.name:38s} {item.stat().st_size/1024/1024:8.2f} MB")
+    for rel in ("web/index.html", "web/app.js", "web/moying-encryption.js", "web/styles.css"):
+        fp = DIST / rel
+        if fp.is_file():
+            lines.append(f"{hashlib.sha256(fp.read_bytes()).hexdigest()}  {rel}")
     (DIST / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("SHA256SUMS.txt 已生成")
 

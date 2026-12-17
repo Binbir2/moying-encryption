@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "MixCipher 秘方锁 · 解密",
-  "short_name": "MixCipher 解密",
-  "version": "1.0.0",
-  "description": "解密 MixCipher（.mxc）加密文件：输入同一口令，还原原文件与配方。",
+  "name": "末影·Encryption · 解密",
+  "short_name": "末影·Encryption",
+  "version": "2.0.0",
+  "description": "解密末影·Encryption（.mxc）加密文件：无密码文件直接还原，有密码文件输入口令还原。",
   "action": {
-    "default_title": "MixCipher 解密",
+    "default_title": "末影·Encryption 解密",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",

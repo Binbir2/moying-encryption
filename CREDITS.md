@@ -1,6 +1,6 @@
 # 借物表 · Credits & Acknowledgements
 
-> 本文档列明 **末影·Encryption（MixCipher 秘方锁）** 直接或间接使用的第三方软件、标准、工具与素材。  
+> 本文档列明 **末影·Encryption（moying-encryption）** 直接或间接使用的第三方软件、标准、工具与素材。  
 > 本项目**没有打包或引入任何第三方密码学库**：核心密钥派生与加密全部调用运行环境内置的 Web Crypto API。除另有说明外，列出的第三方组件均不被本仓库再分发，而是由包管理器、构建工具链或用户系统按各自许可证提供。
 
 ## 一、运行时与核心组件
@@ -8,7 +8,7 @@
 | 借物 | 版本 / 来源 | 用途 | 授权 / 说明 |
 | --- | --- | --- | --- |
 | Web Crypto API（`crypto.subtle`） | W3C Web Cryptography API / 各端原生实现 | PBKDF2-HMAC-SHA256、HKDF-SHA256、AES-256-GCM、AES-256-CBC、AES-256-CTR 与安全随机数 | W3C 标准，浏览器 / WebView / Electron / Node.js 原生 API，不随仓库分发代码 |
-| PBKDF2 | NIST SP 800-132 / RFC 8018 | 口令拉伸（310,000 次迭代） | 公开密码学标准，未复制第三方实现 |
+| PBKDF2 | NIST SP 800-132 / RFC 8018 | 口令拉伸（v2 600,000 次；兼容 v1 310,000 次） | 公开密码学标准，未复制第三方实现 |
 | HKDF | RFC 5869 | 从根密钥材料派生配方种子、层密钥、IV 与主密钥 | 公开密码学标准，未复制第三方实现 |
 | AES-256-GCM | NIST SP 800-38D | 最终认证加密（128 位标签、AAD 认证文件头） | 公开密码学标准，未复制第三方实现 |
 

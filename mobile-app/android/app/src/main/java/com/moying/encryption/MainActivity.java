@@ -1,10 +1,11 @@
-package com.mixcipher.app;
+package com.moying.encryption;
 
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -30,16 +31,18 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * MixCipher 秘方锁 Android 外壳。
- * 加解密逻辑全部位于 assets/www/mixcipher.js（WebCrypto），本类只负责：
+ * 末影·Encryption Android 外壳。
+ * 加解密逻辑全部位于 assets/www/moying-encryption.js（WebCrypto），本类只负责：
  *   1. 展示本地页面；
  *   2. 让 <input type="file"> 能打开系统文件选择器；
- *   3. 通过分块 JS Bridge 把结果保存到公共「下载/MixCipher」目录。
+ *   3. 通过分块 JS Bridge 把结果保存到公共「下载/moying-encryption」目录。
  */
 public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
+    private static final String TRUSTED_URL = "file:///android_asset/www/index.html";
 
     private WebView webView;
+    private volatile boolean pageTrusted = false;
     private ValueCallback<Uri[]> filePathCallback;
     private WebChromeClient.FileChooserParams fileChooserParams;
     private final Map<String, SaveTask> saves = new ConcurrentHashMap<>();
@@ -60,13 +63,15 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        WebView.setWebContentsDebuggingEnabled(false);
+
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.parseColor("#070D19"));
-        window.setNavigationBarColor(Color.parseColor("#070D19"));
+        window.setStatusBarColor(Color.parseColor("#06040D"));
+        window.setNavigationBarColor(Color.parseColor("#06040D"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#070D19"));
+        webView.setBackgroundColor(Color.parseColor("#06040D"));
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -76,19 +81,36 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setGeolocationEnabled(false);
+        settings.setSaveFormData(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        // 页面无需文本长按选择（复制密码等操作由界面按钮完成），减少源码/内容被长按抓取的面。
+        webView.setLongClickable(false);
+        webView.setOnLongClickListener(v -> true);
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                pageTrusted = isTrustedUrl(url);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageTrusted = isTrustedUrl(url);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (uri == null || !"file".equals(uri.getScheme()) || uri.getPath() == null) return true;
-                return !uri.getPath().startsWith("/android_asset/www/");
+                return !uri.getPath().equals("/android_asset/www/index.html");
             }
 
             @Override
@@ -100,6 +122,11 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                return false;
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (filePathCallback != null) {
                     filePathCallback.onReceiveValue(null);
@@ -109,6 +136,7 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try {
                     startActivityForResult(intent, REQ_FILE);
@@ -124,8 +152,12 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
             // 已恢复页面状态
         } else {
-            webView.loadUrl("file:///android_asset/www/index.html");
+            webView.loadUrl(TRUSTED_URL);
         }
+        webView.post(() -> {
+            WebView view = webView;
+            if (view != null) pageTrusted = isTrustedUrl(view.getUrl());
+        });
     }
 
     @Override
@@ -176,6 +208,7 @@ public class MainActivity extends Activity {
         for (String token : new ArrayList<>(saves.keySet())) {
             abortTask(token);
         }
+        pageTrusted = false;
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidBridge");
             webView.destroy();
@@ -226,9 +259,22 @@ public class MainActivity extends Activity {
         }
     }
 
-    private final class Bridge {
+    private static boolean isTrustedUrl(String url) {
+        return url != null && (url.equals(TRUSTED_URL) || url.startsWith(TRUSTED_URL + "#"));
+    }
+
+    /**
+     * JS Bridge 运行在 JavaBridge 后台线程，不能在这里调用 WebView.getUrl() 等 UI 线程方法；
+     * 页面信任状态由 WebViewClient 在 UI 线程维护，bridge 只读取 volatile 布尔值。
+     */
+    private boolean isTrustedPage() {
+        return pageTrusted;
+    }
+
+    public final class Bridge {
         @JavascriptInterface
         public String beginSave(String name, String mime) {
+            if (!isTrustedPage()) return "ERR:未授权的调用来源";
             Uri uri = null;
             OutputStream out = null;
             try {
@@ -239,7 +285,7 @@ public class MainActivity extends Activity {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Downloads.DISPLAY_NAME, safe);
                 values.put(MediaStore.Downloads.MIME_TYPE, mime);
-                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/MixCipher");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/moying-encryption");
                 values.put(MediaStore.Downloads.IS_PENDING, 1);
 
                 ContentResolver resolver = getContentResolver();
@@ -272,6 +318,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean writeChunk(String token, String base64) {
+            if (!isTrustedPage()) return false;
             SaveTask task = saves.get(token);
             if (task == null || base64 == null) return false;
             try {
@@ -287,6 +334,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String finishSave(String token) {
+            if (!isTrustedPage()) return "{\"ok\":false,\"error\":\"未授权的调用来源\"}";
             SaveTask task = saves.remove(token);
             if (task == null) {
                 return "{\"ok\":false,\"error\":\"保存会话不存在\"}";
@@ -325,6 +373,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void abortSave(String token) {
+            if (!isTrustedPage()) return;
             abortTask(token);
         }
     }

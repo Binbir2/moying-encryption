@@ -1,16 +1,16 @@
 {
-  "name": "mixcipher-desktop",
-  "productName": "MixCipher",
-  "version": "1.0.0",
-  "description": "MixCipher 秘方锁 · 本地文件加密桌面端",
+  "name": "moying-encryption-desktop",
+  "productName": "末影·Encryption",
+  "version": "2.0.0",
+  "description": "末影·Encryption · 本地文件加密桌面端",
   "main": "main.js",
-  "author": "MixCipher",
+  "author": "moying-encryption",
   "license": "MIT",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "pack:linux": "electron-packager . MixCipher --platform=linux --arch=x64 --out=release --overwrite --asar --prune=true --ignore=\"^/(release|test|dist)$\"",
-    "pack:win": "electron-packager . MixCipher --platform=win32 --arch=x64 --out=release --overwrite --asar --prune=true --ignore=\"^/(release|test|dist)$\""
+    "pack:linux": "electron-packager . moying-encryption --platform=linux --arch=x64 --out=release --overwrite --asar --prune=true --ignore=\"^/(release|test|dist)$\"",
+    "pack:win": "electron-packager . moying-encryption --platform=win32 --arch=x64 --out=release --overwrite --asar --prune=true --ignore=\"^/(release|test|dist)$\""
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
