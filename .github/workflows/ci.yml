@@ -23,6 +23,6 @@ jobs:
       - name: Restore binary assets
         run: node scripts/restore-assets.mjs
       - name: Run core unit tests
-        run: node --test tests/mixcipher.test.js
+        run: node --test tests/moying-encryption.test.js
       - name: Build shared web assets and extensions
         run: node scripts/build.mjs
