@@ -36,10 +36,8 @@ jobs:
             desktop-app/src/mixcipher.js \
             plugins/encrypt-extension/mixcipher.js plugins/decrypt-extension/mixcipher.js \
             mobile-app/android/app/src/main/java/com/mixcipher/app/MainActivity.java
-          sed -i 's#node --test tests/mixcipher.test.js#node --test tests/moying-encryption.test.js#' .github/workflows/ci.yml
           sed -i 's/末影·Encryption（MixCipher 秘方锁）/末影·Encryption（moying-encryption）/' CREDITS.md
           sed -i 's/口令拉伸（310,000 次迭代）/口令拉伸（v2 600,000 次；兼容 v1 310,000 次）/' CREDITS.md
-          git rm -f .github/workflows/sync-v2.yml
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
